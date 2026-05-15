@@ -185,7 +185,10 @@ export function ChatPage() {
           try {
             const d = JSON.parse(tc.result);
             if (d.url) {
-              window.open(d.url, '_blank');
+              const newTab = window.open(d.url, '_blank');
+              if (!newTab) {
+                alert(`Popup blocked! Jarvis tried to open ${d.url}. Please click the popup blocker icon in your browser's address bar and select "Always allow pop-ups from this site".`);
+              }
             }
           } catch (e) { /* ignore */ }
         }
