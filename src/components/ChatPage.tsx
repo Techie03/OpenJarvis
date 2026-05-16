@@ -50,11 +50,6 @@ export function ChatPage() {
     const msg = (text || input).trim();
     if (!msg || isLoading) return;
 
-    if (!settings.groqApiKey) {
-      alert("Please add your Groq API key in Settings.");
-      return;
-    }
-
     setInput("");
     setIsLoading(true);
     setStreamContent("");
@@ -238,7 +233,7 @@ export function ChatPage() {
       const errMsg = err instanceof Error ? err.message : "Request failed";
       addMessage(convId, {
         id: genId(), role: "assistant",
-        content: `**Error:** ${errMsg}\n\nPlease check your Groq API key in Settings.`,
+        content: `**Error:** ${errMsg}\n\nPlease check the system status.`,
         timestamp: Date.now(),
       });
     } finally {

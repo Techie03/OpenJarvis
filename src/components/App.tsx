@@ -77,19 +77,17 @@ export function App() {
             {TAB_LABELS[activeTab]}
           </div>
 
-          {/* Groq badge */}
+          {/* NVIDIA badge */}
           <div style={{
             display: "flex", alignItems: "center", gap: 5,
             padding: "4px 10px", borderRadius: 20,
-            background: settings.groqApiKey ? "rgba(0,212,255,0.08)" : "rgba(239,68,68,0.08)",
-            border: `1px solid ${settings.groqApiKey ? "rgba(0,212,255,0.2)" : "rgba(239,68,68,0.2)"}`,
-            fontSize: 11, color: settings.groqApiKey ? "var(--accent)" : "var(--red)",
-            cursor: settings.groqApiKey ? "default" : "pointer",
-          }}
-            onClick={() => { if (!settings.groqApiKey) useStore.getState().setActiveTab("settings"); }}
-          >
+            background: "rgba(0,212,255,0.08)",
+            border: "1px solid rgba(0,212,255,0.2)",
+            fontSize: 11, color: "var(--accent)",
+            cursor: "default",
+          }}>
             <Zap size={11} />
-            {settings.groqApiKey ? "Groq Active" : "Add API Key"}
+            NVIDIA Active
           </div>
 
           {/* Live indicator */}

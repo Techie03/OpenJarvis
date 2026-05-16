@@ -81,7 +81,6 @@ export function AgentsPage() {
   const [customPrompt, setCustomPrompt] = useState("");
 
   const executeAgent = async (task: AgentTask, input: string) => {
-    if (!settings.groqApiKey) { alert("Add your Groq API key in Settings first."); return; }
     if (!input.trim()) { alert("Please enter a topic or query for the agent."); return; }
 
     const newRun: TaskRun = {
