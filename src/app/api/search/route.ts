@@ -4,16 +4,17 @@ export const runtime = 'edge';
 
 export async function POST(req: NextRequest) {
   const { query, apiKey, maxResults = 8 } = await req.json();
+  const finalApiKey = apiKey || process.env.TAVILY_API_KEY;
 
   if (!query) return NextResponse.json({ error: 'query required' }, { status: 400 });
 
-  if (apiKey) {
+  if (finalApiKey) {
     try {
       const res = await fetch('https://api.tavily.com/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          api_key: apiKey,
+          api_key: finalApiKey,
           query,
           max_results: maxResults,
           search_depth: 'advanced',

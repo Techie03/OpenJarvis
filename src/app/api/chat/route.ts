@@ -379,14 +379,14 @@ async function runAgentLoop(
 export async function POST(req: NextRequest) {
   const body: Body = await req.json();
   const { messages, model, apiKey, temperature = 0.7, maxTokens = 4096, enableTools = true } = body;
+  const finalApiKey = apiKey || process.env.GROQ_API_KEY;
+  const tavilyKey = req.headers.get('x-tavily-key') || process.env.TAVILY_API_KEY;
 
-  if (!apiKey) {
-    return new Response(JSON.stringify({ error: 'GROQ_API_KEY required' }), { status: 401 });
+  if (!finalApiKey) {
+    return new Response(JSON.stringify({ error: 'GROQ_API_KEY required. Please configure it in your Vercel Environment Variables.' }), { status: 401 });
   }
 
-  const tavilyKey = req.headers.get('x-tavily-key') || undefined;
-
-  const client = new Groq({ apiKey });
+  const client = new Groq({ apiKey: finalApiKey });
 
   const systemMsg: Groq.Chat.ChatCompletionMessageParam = {
     role: 'system',
