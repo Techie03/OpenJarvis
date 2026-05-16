@@ -1,7 +1,7 @@
 "use client";
 import { useStore } from "@/lib/store";
 import { useEffect, useState } from "react";
-import { GROQ_MODELS } from "@/lib/models";
+import { NVIDIA_MODELS } from "@/lib/models";
 import {
   MessageSquare, Search, Briefcase, Bot, Zap, Clock,
   Activity, BarChart3, Globe, ChevronRight
@@ -48,18 +48,17 @@ export function DashboardPage() {
   const avgMsgs = convList.length ? Math.round(totalMessages / convList.length) : 0;
 
   useEffect(() => {
-    if (!settings.groqApiKey) { setModelStatus("offline"); return; }
     fetch("/api/models", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ apiKey: settings.groqApiKey }),
+      body: JSON.stringify({}),
     })
       .then(r => r.json())
       .then(d => setModelStatus(d.models?.length > 0 ? "online" : "offline"))
       .catch(() => setModelStatus("offline"));
-  }, [settings.groqApiKey]);
+  }, []);
 
-  const model = GROQ_MODELS.find(m => m.id === settings.model);
+  const model = NVIDIA_MODELS.find(m => m.id === settings.model);
   const fmt = (s: number) => {
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return `${h}h ${m}m ${sec}s`;
@@ -96,7 +95,7 @@ export function DashboardPage() {
               boxShadow: `0 0 8px ${modelStatus === "online" ? "var(--green)" : modelStatus === "offline" ? "var(--red)" : "var(--amber)"}`,
             }} />
             <span style={{ fontSize: 12, fontWeight: 500, color: "var(--text2)" }}>
-              Groq API: {modelStatus === "checking" ? "Checking…" : modelStatus === "online" ? "Connected" : "Disconnected"}
+              NVIDIA API: {modelStatus === "checking" ? "Checking…" : modelStatus === "online" ? "Connected" : "Disconnected"}
             </span>
           </div>
           <div style={{ height: 14, width: 1, background: "var(--border)" }} />
@@ -202,14 +201,14 @@ export function DashboardPage() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
             {[
-              { icon: "⚡", title: "Ultra-fast Inference", desc: "Groq LPU delivers 500+ tokens/sec" },
+              { icon: "⚡", title: "Ultra-fast Inference", desc: "NVIDIA NIM" },
               { icon: "🔍", title: "Real-time Web Search", desc: "Tavily + DuckDuckGo integration" },
               { icon: "💼", title: "Job Discovery", desc: "8 portals: LinkedIn, Indeed, Dice…" },
               { icon: "🤖", title: "Agentic Loops", desc: "Multi-step tool-use reasoning" },
               { icon: "🎙️", title: "Voice Input", desc: "Browser speech recognition" },
               { icon: "📊", title: "Markdown Rendering", desc: "Tables, code, math formatting" },
               { icon: "💾", title: "Local Persistence", desc: "Conversations saved in browser" },
-              { icon: "🚀", title: "8 Groq Models", desc: "Llama, Mixtral, Gemma, QwQ…" },
+              { icon: "🚀", title: "NVIDIA Models", desc: "Llama, Nemotron, DeepSeek" },
             ].map((c, i) => (
               <div key={i} style={{
                 padding: "12px 14px", borderRadius: 10,

@@ -299,7 +299,7 @@ async function callNvidiaAPI(apiKey: string, body: any) {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(\`NVIDIA API Error (\${res.status}): \${text}\`);
+    throw new Error(`NVIDIA API Error (${res.status}): ${text}`);
   }
 
   return res;
@@ -354,7 +354,7 @@ async function runAgentLoop(
             const result = await runTool(tc.function.name, args, { tavily: tavilyKey });
 
             // Signal tool execution to frontend
-            onChunk(\`\\x00TOOL:\${JSON.stringify({ name: tc.function.name, args, result })}\\x00\`);
+            onChunk(`\x00TOOL:${JSON.stringify({ name: tc.function.name, args, result })}\x00`);
 
             return {
               role: 'tool' as const,
@@ -484,7 +484,7 @@ export async function POST(req: NextRequest) {
         }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error';
-        controller.enqueue(encoder.encode(\`\\n\\n**Error:** \${msg}\`));
+        controller.enqueue(encoder.encode(`\n\n**Error:** ${msg}`));
       } finally {
         controller.close();
       }

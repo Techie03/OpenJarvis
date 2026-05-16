@@ -1,6 +1,6 @@
 "use client";
 import { useStore } from "@/lib/store";
-import { GROQ_MODELS } from "@/lib/models";
+import { NVIDIA_MODELS } from "@/lib/models";
 import type { Tab } from "@/lib/types";
 import {
   MessageSquare, Search, Briefcase, BarChart3, Settings,
@@ -30,7 +30,7 @@ export function Sidebar() {
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 50);
 
-  const model = GROQ_MODELS.find(m => m.id === settings.model);
+  const model = NVIDIA_MODELS.find(m => m.id === settings.model);
 
   return (
     <>
@@ -94,7 +94,7 @@ export function Sidebar() {
               <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {model?.label || settings.model}
               </span>
-              <span style={{ color: "var(--accent)", fontFamily: "monospace", fontSize: 10 }}>GROQ</span>
+              <span style={{ color: "var(--accent)", fontFamily: "monospace", fontSize: 10 }}>NVIDIA</span>
             </div>
           </div>
 
@@ -205,10 +205,10 @@ export function Sidebar() {
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <div style={{
                 width: 6, height: 6, borderRadius: "50%",
-                background: settings.groqApiKey ? "var(--green)" : "var(--red)",
-                boxShadow: settings.groqApiKey ? "0 0 6px var(--green)" : "0 0 6px var(--red)",
+                background: "var(--green)",
+                boxShadow: "0 0 6px var(--green)",
               }} />
-              {settings.groqApiKey ? "Groq API connected" : "Add Groq API key"}
+              NVIDIA NIM connected
             </div>
           </div>
         </div>
