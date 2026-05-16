@@ -73,8 +73,8 @@ interface AppState {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  groqApiKey: '',
-  tavilyApiKey: '',
+  groqApiKey: '', // Legacy
+  tavilyApiKey: '', // Legacy
   model: 'llama-3.3-70b-versatile',
   theme: 'dark',
   ttsEnabled: true,

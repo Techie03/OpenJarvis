@@ -94,12 +94,11 @@ export function ChatPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(settings.tavilyApiKey ? { "x-tavily-key": settings.tavilyApiKey } : {}),
         },
         body: JSON.stringify({
           messages: history,
           model: settings.model,
-          apiKey: settings.groqApiKey,
+          apiKey: '', // Force backend to use env variable
           temperature: settings.temperature,
           maxTokens: settings.maxTokens,
           enableTools: true,
