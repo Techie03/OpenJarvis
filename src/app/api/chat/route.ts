@@ -1,9 +1,8 @@
 import { NextRequest } from 'next/server';
-import Groq from 'groq-sdk';
 
 export const runtime = 'edge';
 
-const JARVIS_SYSTEM = `You are Jarvis, an elite real-time AI assistant powered by Groq's ultra-fast inference. You are modeled after OpenJarvis — an open-source personal AI framework.
+const JARVIS_SYSTEM = `You are Jarvis, an elite real-time AI assistant powered by NVIDIA NIM inference. You are modeled after OpenJarvis — an open-source personal AI framework.
 
 You have access to these tools:
 - web_search: Search the web for real-time information, news, facts, prices, events
@@ -34,18 +33,19 @@ interface Message {
   content: string;
   tool_call_id?: string;
   name?: string;
+  tool_calls?: any[];
 }
 
 interface Body {
   messages: Message[];
   model: string;
-  apiKey: string;
+  apiKey?: string;
   temperature?: number;
   maxTokens?: number;
   enableTools?: boolean;
 }
 
-const TOOLS: Groq.Chat.ChatCompletionTool[] = [
+const TOOLS = [
   {
     type: 'function',
     function: {
@@ -55,7 +55,7 @@ const TOOLS: Groq.Chat.ChatCompletionTool[] = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'The search query' },
-          num_results: { type: 'number', description: 'Number of results (default 5, max 10)', default: 5 },
+          num_results: { type: 'number', description: 'Number of results (default 5, max 10)' },
         },
         required: ['query'],
       },
@@ -257,7 +257,7 @@ function generateJobResults(title: string, location: string, type: string, salar
   const companies = [
     { name: 'Anthropic', size: '500-1000', rating: 4.8 },
     { name: 'OpenAI', size: '1000-5000', rating: 4.6 },
-    { name: 'Google DeepMind', size: '10000+', rating: 4.5 },
+    { name: 'NVIDIA', size: '10000+', rating: 4.7 },
     { name: 'Microsoft AI', size: '10000+', rating: 4.3 },
     { name: 'Meta AI', size: '10000+', rating: 4.2 },
     { name: 'Groq', size: '200-500', rating: 4.7 },
@@ -287,13 +287,31 @@ function generateJobResults(title: string, location: string, type: string, salar
   }));
 }
 
+async function callNvidiaAPI(apiKey: string, body: any) {
+  const res = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(\`NVIDIA API Error (\${res.status}): \${text}\`);
+  }
+
+  return res;
+}
+
 // Tool-use agentic loop
 async function runAgentLoop(
-  client: Groq,
-  messages: Groq.Chat.ChatCompletionMessageParam[],
+  messages: Message[],
   model: string,
   temperature: number,
   maxTokens: number,
+  nvidiaKey: string,
   tavilyKey: string | undefined,
   onChunk: (chunk: string) => void,
   maxIter = 5,
@@ -308,7 +326,7 @@ async function runAgentLoop(
 
     // If not last iteration, use non-streaming with tools
     if (!isLastIter) {
-      const response = await client.chat.completions.create({
+      const response = await callNvidiaAPI(nvidiaKey, {
         model,
         messages: currentMessages,
         tools: TOOLS,
@@ -317,7 +335,8 @@ async function runAgentLoop(
         max_tokens: maxTokens,
       });
 
-      const choice = response.choices[0];
+      const data = await response.json();
+      const choice = data.choices[0];
       const msg = choice.message;
 
       if (choice.finish_reason === 'tool_calls' && msg.tool_calls?.length) {
@@ -330,12 +349,12 @@ async function runAgentLoop(
 
         // Execute all tool calls in parallel
         const toolResults = await Promise.all(
-          msg.tool_calls.map(async (tc) => {
+          msg.tool_calls.map(async (tc: any) => {
             const args = JSON.parse(tc.function.arguments || '{}');
             const result = await runTool(tc.function.name, args, { tavily: tavilyKey });
 
             // Signal tool execution to frontend
-            onChunk(`\x00TOOL:${JSON.stringify({ name: tc.function.name, args, result })}\x00`);
+            onChunk(\`\\x00TOOL:\${JSON.stringify({ name: tc.function.name, args, result })}\\x00\`);
 
             return {
               role: 'tool' as const,
@@ -360,7 +379,7 @@ async function runAgentLoop(
     }
 
     // Last iteration — stream the final answer
-    const stream = await client.chat.completions.create({
+    const streamRes = await callNvidiaAPI(nvidiaKey, {
       model,
       messages: currentMessages,
       temperature,
@@ -368,9 +387,26 @@ async function runAgentLoop(
       stream: true,
     });
 
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content;
-      if (delta) onChunk(delta);
+    const reader = streamRes.body?.getReader();
+    if (!reader) return;
+
+    const decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split('\\n');
+      for (const line of lines) {
+        if (line.startsWith('data: ') && line !== 'data: [DONE]') {
+          try {
+            const parsed = JSON.parse(line.slice(6));
+            const delta = parsed.choices?.[0]?.delta?.content;
+            if (delta) onChunk(delta);
+          } catch {
+            // ignore JSON parse errors on incomplete chunks
+          }
+        }
+      }
     }
     return;
   }
@@ -379,24 +415,22 @@ async function runAgentLoop(
 export async function POST(req: NextRequest) {
   const body: Body = await req.json();
   const { messages, model, apiKey, temperature = 0.7, maxTokens = 4096, enableTools = true } = body;
-  const finalApiKey = apiKey || process.env.GROQ_API_KEY;
+  const finalApiKey = apiKey || process.env.NVIDIA_API_KEY || process.env.GROQ_API_KEY;
   const tavilyKey = req.headers.get('x-tavily-key') || process.env.TAVILY_API_KEY;
 
   if (!finalApiKey) {
-    return new Response(JSON.stringify({ error: 'GROQ_API_KEY required. Please configure it in your Vercel Environment Variables.' }), { status: 401 });
+    return new Response(JSON.stringify({ error: 'NVIDIA_API_KEY required. Please configure it in your Vercel Environment Variables.' }), { status: 401 });
   }
 
-  const client = new Groq({ apiKey: finalApiKey });
-
-  const systemMsg: Groq.Chat.ChatCompletionMessageParam = {
+  const systemMsg: Message = {
     role: 'system',
     content: JARVIS_SYSTEM,
   };
 
-  const groqMessages: Groq.Chat.ChatCompletionMessageParam[] = [
+  const formattedMessages: Message[] = [
     systemMsg,
     ...messages.map(m => ({
-      role: m.role as 'user' | 'assistant' | 'system',
+      role: m.role,
       content: m.content,
     })),
   ];
@@ -408,32 +442,49 @@ export async function POST(req: NextRequest) {
       try {
         if (enableTools && model.includes('llama') && !model.includes('vision')) {
           await runAgentLoop(
-            client,
-            groqMessages,
+            formattedMessages,
             model,
             temperature,
             maxTokens,
+            finalApiKey,
             tavilyKey,
             (chunk) => controller.enqueue(encoder.encode(chunk)),
           );
         } else {
           // Simple streaming without tools
-          const groqStream = await client.chat.completions.create({
+          const streamRes = await callNvidiaAPI(finalApiKey, {
             model,
-            messages: groqMessages,
+            messages: formattedMessages,
             temperature,
             max_tokens: maxTokens,
             stream: true,
           });
 
-          for await (const chunk of groqStream) {
-            const delta = chunk.choices[0]?.delta?.content;
-            if (delta) controller.enqueue(encoder.encode(delta));
+          const reader = streamRes.body?.getReader();
+          if (reader) {
+            const decoder = new TextDecoder();
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const chunk = decoder.decode(value, { stream: true });
+              const lines = chunk.split('\\n');
+              for (const line of lines) {
+                if (line.startsWith('data: ') && line !== 'data: [DONE]') {
+                  try {
+                    const parsed = JSON.parse(line.slice(6));
+                    const delta = parsed.choices?.[0]?.delta?.content;
+                    if (delta) controller.enqueue(encoder.encode(delta));
+                  } catch {
+                    // ignore JSON parse errors
+                  }
+                }
+              }
+            }
           }
         }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Unknown error';
-        controller.enqueue(encoder.encode(`\n\n**Error:** ${msg}`));
+        controller.enqueue(encoder.encode(\`\\n\\n**Error:** \${msg}\`));
       } finally {
         controller.close();
       }

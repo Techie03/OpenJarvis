@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useStore } from "@/lib/store";
-import { GROQ_MODELS } from "@/lib/models";
+import { NVIDIA_MODELS } from "@/lib/models";
 import { Check, Eye, EyeOff, ExternalLink, Loader2, Save } from "lucide-react";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -85,9 +85,9 @@ export function SettingsPage() {
 
 
         <Section title="Model">
-          <Field label="Active Model" hint="All models run on Groq's ultra-fast LPU inference hardware.">
+          <Field label="Active Model" hint="Models served by NVIDIA NIM.">
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-              {GROQ_MODELS.map(m => {
+              {NVIDIA_MODELS.map(m => {
                 const active = local.model === m.id;
                 return (
                   <button
