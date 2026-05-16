@@ -1,5 +1,6 @@
 "use client";
 import { useStore } from "@/lib/store";
+import { UserButton, SignInButton, useAuth } from "@clerk/nextjs";
 import { NVIDIA_MODELS } from "@/lib/models";
 import type { Tab } from "@/lib/types";
 import {
@@ -31,6 +32,7 @@ export function Sidebar() {
     .slice(0, 50);
 
   const model = NVIDIA_MODELS.find(m => m.id === settings.model);
+  const { isLoaded, isSignedIn } = useAuth();
 
   return (
     <>
@@ -201,15 +203,19 @@ export function Sidebar() {
           </div>
 
           {/* Footer */}
-          <div style={{ padding: "10px 14px 14px", borderTop: "1px solid var(--border)", fontSize: 11, color: "var(--text3)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <div style={{
-                width: 6, height: 6, borderRadius: "50%",
-                background: "var(--green)",
-                boxShadow: "0 0 6px var(--green)",
-              }} />
-              NVIDIA NIM connected
-            </div>
+          <div style={{ padding: "10px 14px 14px", borderTop: "1px solid var(--border)", fontSize: 13, color: "var(--text)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            {isLoaded && isSignedIn ? (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <UserButton appearance={{ elements: { userButtonAvatarBox: { width: 28, height: 28 } } }} />
+                <span style={{ fontWeight: 500 }}>Profile</span>
+              </div>
+            ) : (
+              <SignInButton mode="modal">
+                <button style={{ width: "100%", padding: "8px", background: "var(--accent)", color: "#fff", borderRadius: 8, border: "none", cursor: "pointer", fontWeight: 600 }}>
+                  Sign In
+                </button>
+              </SignInButton>
+            )}
           </div>
         </div>
       </aside>
